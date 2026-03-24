@@ -1,0 +1,54 @@
+ĐẶC TẢ YÊU CẦU PHẦN MỀM (SRS) - MINI PROJECT: HỆ THỐNG XỬ LÝ ĐƠN HÀNG "FLASH SALE" (E-COMMERCE FLASH SALE ENGINE)
+
+I. Giới thiệu
+Hệ thống Xử lý Đơn hàng Flash Sale là một backend module mô phỏng lõi xử lý giao dịch của một trang thương mại điện tử trong các dịp sale lớn (ví dụ: Black Friday). Trong những dịp này, hàng ngàn người dùng sẽ cùng lúc tranh giành một số lượng hàng hóa rất nhỏ. Dự án tập trung vào việc sử dụng JDBC để kết nối Java với Cơ sở dữ liệu (MySQL/PostgreSQL/SQL Server), tối ưu hóa luồng truy vấn, chống SQL Injection, và đặc biệt là kiểm soát Transaction để đảm bảo không bao giờ xảy ra tình trạng bán vượt quá số lượng trong kho (Overselling)
+
+II. Mục tiêu dự án
+Hiểu rõ kiến trúc JDBC và vòng đời của một kết nối (Connection)
+Phân biệt và áp dụng đúng lúc các interface Statement, PreparedStatement và CallableStatement
+Làm chủ Transaction Management trong JDBC, hiểu rõ các đặc tính ACID và các mức độ cô lập (Isolation Levels)
+Áp dụng Design Pattern (đặc biệt là DAO - Data Access Object) để tách biệt logic nghiệp vụ và logic truy cập dữ liệu
+Xử lý các ngoại lệ về cơ sở dữ liệu (SQLException) một cách an toàn
+
+III. Các yêu cầu chức năng
+Quản lý Kho hàng và Người dùng (Inventory & User Management)
+Khởi tạo cơ sở dữ liệu: Tạo các bảng Users, Products, Orders, Order_Details
+Thêm/Sửa/Xóa (CRUD) thông tin sản phẩm và cập nhật số lượng tồn kho
+
+Lõi xử lý Đơn hàng Flash Sale (Flash Sale Engine)
+Người dùng thực hiện đặt mua một hoặc nhiều sản phẩm cùng lúc
+Hệ thống phải kiểm tra số lượng tồn kho:
+Nếu đủ: Trừ số lượng tồn kho → Tạo bản ghi Đơn hàng → Tạo bản ghi Chi tiết đơn hàng → Xác nhận thành công
+Nếu không đủ: Hủy toàn bộ quá trình, thông báo "Hết hàng"
+Ràng buộc cốt lõi: Quá trình đặt hàng phải là một khối nguyên khối (Atomic). Nếu xảy ra lỗi ở bước tạo Chi tiết đơn hàng (ví dụ: mất kết nối, lỗi constraints), tồn kho phải được hoàn trả về trạng thái ban đầu
+
+Báo cáo & Thống kê (Reporting)
+Lấy ra top 5 người dùng mua nhiều hàng nhất trong đợt sale
+Thống kê tổng doanh thu theo từng danh mục sản phẩm
+
+IV. Rằng buộc kỹ thuật
+Kiến trúc Database & DAO Pattern:
+Không viết code SQL trực tiếp trong các class chứa hàm main() hoặc logic nghiệp vụ. Phải xây dựng các class DAO (ví dụ: ProductDAO, OrderDAO)
+Khuyến khích (Bonus): Tự xây dựng một class DatabaseConnectionManager sử dụng Singleton Pattern để quản lý kết nối
+
+Áp dụng Statement và PreparedStatement:
+Statement: Chỉ được sử dụng cho các tác vụ khởi tạo hệ thống ban đầu (như chạy script tạo Table CREATE TABLE... từ file text) hoặc các truy vấn hoàn toàn tĩnh, không có tham số truyền vào từ người dùng
+PreparedStatement: Bắt buộc sử dụng cho tất cả các thao tác CRUD còn lại để tối ưu hóa hiệu năng (Pre-compiled SQL) và phòng chống triệt để tấn công SQL Injection
+Yêu cầu thêm: Phải áp dụng tính năng Batch Processing (addBatch(), executeBatch()) của PreparedStatement khi cần insert nhiều chi tiết đơn hàng (Order_Details) cùng một lúc
+
+Áp dụng CallableStatement (Stored Procedures):
+Các chức năng ở phần "Báo cáo & Thống kê" không được tính toán bằng Java
+Sinh viên phải viết ít nhất 2 Stored Procedures/Functions dưới database (ví dụ: SP_GetTopBuyers, FUNC_CalculateCategoryRevenue)
+Sử dụng CallableStatement trong Java để gọi các Procedure này, truyền tham số (IN) và lấy kết quả trả về (OUT/ResultSet)
+
+Quản lý Transaction (Transaction Management):
+Mặc định JDBC ở chế độ autoCommit = true. Trong hàm xử lý Đặt hàng (placeOrder), sinh viên bắt buộc phải set connection.setAutoCommit(false)
+Sử dụng khối try-catch-finally. Nếu tất cả truy vấn thành công → gọi connection.commit(). Nếu bắt được bất kỳ Exception nào → gọi connection.rollback()
+Nâng cao: Tìm hiểu và thiết lập Transaction Isolation Level (ví dụ: TRANSACTION_REPEATABLE_READ hoặc TRANSACTION_SERIALIZABLE) để chống lại hiện tượng "Lost Update" khi có 2 luồng (threads) cùng mua 1 món hàng cuối cùng
+
+V. Nhiệm vụ
+Giai đoạn 1 (Thiết kế DB): Vẽ sơ đồ Thực thể - Mối quan hệ (ERD). Viết file script .sql chứa các lệnh tạo bảng, tạo ràng buộc (Foreign keys, Check constraints) và các Stored Procedures
+Giai đoạn 2 (Xây dựng nền tảng): Cấu trúc project theo chuẩn (Entity, DAO, Utils). Code class kết nối DB. Áp dụng Statement để chạy script khởi tạo DB tự động từ Java
+Giai đoạn 3 (Thực thi nghiệp vụ): Hoàn thiện các class DAO với PreparedStatement và CallableStatement
+Giai đoạn 4 (Bảo vệ dữ liệu): Viết hàm placeOrder với logic Transaction
+Giai đoạn 5 (Kiểm thử giới hạn): Viết một đoạn code Java tạo ra 50 Threads (đóng vai trò 50 khách hàng) cùng lúc gọi hàm mua 1 sản phẩm chỉ có số lượng tồn kho là 10. Chạy thử và chứng minh Database không bị âm số lượng (Kho <= 0) nhờ Transaction và DB Locks
