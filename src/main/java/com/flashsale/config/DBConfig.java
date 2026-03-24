@@ -18,9 +18,11 @@ public class DBConfig {
 
     // URL kết nối database (đọc từ biến môi trường, nếu không có thì dùng giá trị
     // mặc định)
+    // createDatabaseIfNotExist=true    → Tự động tạo database nếu chưa có
+    // serverTimezone=UTC             → Thiết lập múi giờ để tránh lỗi timezone
     public static final String URL = System.getenv().getOrDefault(
             "FLASHSALE_DB_URL",
-            "jdbc:mysql://localhost:3306/flash_sale_db?createDatabaseIfNotExist=true&useSSL=false&allowPublicKeyRetrieval=true&serverTimezone=UTC");
+            "jdbc:mysql://localhost:3306/flash_sale_db?createDatabaseIfNotExist=true&serverTimezone=UTC");
 
     // Tên đăng nhập database
     public static final String USER = System.getenv().getOrDefault("FLASHSALE_DB_USER", "root");
